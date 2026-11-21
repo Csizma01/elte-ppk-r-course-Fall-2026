@@ -143,10 +143,7 @@ cheat_sheet <- cocktails_clean %>%
   distinct(name, ingredients) %>%
   mutate(present = "X") %>%
   pivot_wider(
-    names_from = ingredients,
-    values_from = present,
-    values_fill = ""
-  ) %>%
+    names_from = ingredients,values_from = present,values_fill = "") %>% 
   relocate(name, sort(names(.)))
 
 cheat_sheet

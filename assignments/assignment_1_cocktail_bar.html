@@ -617,10 +617,7 @@ Example:</p>
   distinct(name, ingredients) %&gt;%
   mutate(present = &quot;X&quot;) %&gt;%
   pivot_wider(
-    names_from = ingredients,
-    values_from = present,
-    values_fill = &quot;&quot;
-  ) %&gt;%
+    names_from = ingredients,values_from = present,values_fill = &quot;&quot;) %&gt;% 
   relocate(name, sort(names(.)))
 
 cheat_sheet</code></pre>
