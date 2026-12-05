@@ -31,7 +31,59 @@ There is no dataset for this project. You have to simulate from scratch!
 
 ![Lightning](assignment_7_example/example_lightning.png)
 
-```{r}
+library(tidyverse)
+library(gganimate)
 
-```
+set.seed(42) # make the random lightning reproducible
 
+# 1. Set simulation parameters
+n_steps <- 500      # number of vertical steps from top to bottom
+fork_prob <- 0.01   # 1% chance of forking at each step
+
+# 2. Generate the main lightning bolt without loops (using cumsum)
+main_bolt <- tibble(branch_id = 0,
+  y = n_steps:1,
+  step_x = sample(c(-1, 0, 1), size = n_steps, replace = TRUE),
+  x = cumsum(step_x),
+  is_main = TRUE)
+
+# 3. Randomly pick where forks branch off (1% probability)
+fork_starts <- main_bolt %>%
+  mutate(has_fork = rbinom(n(), size = 1, prob = fork_prob)) %>%
+  filter(has_fork == 1, y > 20) %>%
+  mutate(branch_id = row_number())
+
+# 4. Generate a new random walk for each fork without loops (using pmap_dfr)
+forks <- fork_starts %>%
+  select(branch_id, start_x = x, start_y = y) %>%
+  pmap_dfr(function(branch_id, start_x, start_y) {
+    branch_len <- sample(20:min(150, start_y - 1), 1)
+    drift <- sample(c(-0.3, 0.3), 1)
+    steps <- sample(c(-1, 0, 1), size = branch_len, replace = TRUE) + drift
+    
+    tibble(branch_id = branch_id,
+      y = (start_y - 1):(start_y - branch_len),
+      x = start_x + cumsum(steps),
+      is_main = FALSE)})
+
+# 5. Combine the main bolt and the forks into one dataset
+lightning_data <- bind_rows(
+  main_bolt %>% select(branch_id, x, y, is_main),forks)
+
+# 6. Plot the static lightning (black background, blue and white glow)
+p <- ggplot(lightning_data, aes(x = x, y = y, group = branch_id)) +
+  geom_path(aes(linewidth = is_main), color = "#4da6ff", alpha = 0.4) +
+  geom_path(aes(linewidth = is_main), color = "white", alpha = 0.9) +
+  scale_linewidth_manual(values = c("TRUE" = 1.3, "FALSE" = 0.5), guide = "none") +
+  theme_void() +
+  theme(plot.background = element_rect(fill = "black", color = NA),panel.background = element_rect(fill = "black", color = NA))
+
+# Display the static image
+p
+
+# 7. Create the top-to-bottom animation with gganimate
+anim <- p +
+  transition_reveal(along = -y) +
+  ease_aes("linear")
+
+animate(anim, nframes = 60, fps = 20, width = 500, height = 600, units = "px", renderer = gifski_renderer())
