@@ -92,7 +92,7 @@ commute %>%
   scale_y_log10(labels = comma_format()) +
   theme_light() +
   labs(
-    title = "Title number of people walking vs. biking to work in each USA state",
+    title =  "Number of people walking vs. biking to work in each USA state",
     x = "Number of ppl walking to work (log N)",
     y = "Number of ppl biking to work (log N)",
     color = "State region")
